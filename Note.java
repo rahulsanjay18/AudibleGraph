@@ -1,5 +1,7 @@
 public class Note{
   private double[] tone;
+  private final double hz;
+  private final double duration;
   public static final double DEFAULT_FREQ = 440;
   public static final double DEFAULT_DURATION = .0625;
 
@@ -8,6 +10,8 @@ public class Note{
   }
 
   public Note(double hz, double s){
+    this.hz = hz;
+    this.duration = s;
     this.tone = createTone(hz, s);
   }
 
@@ -25,6 +29,14 @@ public class Note{
       for(double a : tone){
           StdAudio.play(a);
       }
+  }
+
+  public double getFrequency(){
+      return hz;
+  }
+
+  public double getDuration(){
+      return duration;
   }
 
   public long getNoteLength(){

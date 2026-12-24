@@ -31,6 +31,7 @@ public class Tests {
 
     public static void main(String[] args) {
         polynomialTests();
+        poppingTests();
         System.out.println(checks + " checks, " + failures + " failed");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -65,4 +66,44 @@ public class Tests {
         check(f.length > 0 && f.length <= 20, "frequencies: note count within request");
         for (double v : f) check(v >= 20 && v <= 5000, "frequencies stay in audible window");
     }
+
+    // ---- ticket #3: popping between notes ----
+    // A pop is a jump between two neighbouring samples much bigger than the signal itself can make.
+    static double maxJump(double[] s) {
+        double m = 0;
+        for (int i = 1; i < s.length; i++) m = Math.max(m, Math.abs(s[i] - s[i - 1]));
+        return m;
+    }
+
+    static void poppingTests() {
+        // frequencies chosen so each note ends mid-cycle (the old code restarted the phase at 0 every note)
+        double[] freqs = {440, 523.25, 660, 987.7, 301.3};
+        MusicSheet sheet = new MusicSheet();
+        for (double f : freqs) sheet.addNote(f, 0.0625);
+        double[] s = sheet.getArray();
+
+        // the steepest legal step of a sine of amplitude 1 at the highest frequency
+        double legal = 2 * Math.PI * 987.7 / StdAudioConstants.RATE;
+        check(maxJump(s) <= legal * 1.05, "no pop: biggest sample jump " + maxJump(s) + " <= " + legal);
+
+        // length is exactly the sum of note durations (no stray extra sample per note)
+        int expected = 0;
+        for (double f : freqs) expected += (int) Math.round(StdAudioConstants.RATE * 0.0625);
+        check(s.length == expected, "length " + s.length + " == " + expected);
+
+        // amplitude never exceeds 1
+        double peak = 0;
+        for (double v : s) peak = Math.max(peak, Math.abs(v));
+        check(peak <= 1.0 + 1e-12, "peak amplitude <= 1");
+
+        // a single-note sheet still starts at phase 0 (sample 0 is 0)
+        MusicSheet one = new MusicSheet();
+        one.addNote(440, 0.01);
+        near(one.getArray()[0], 0.0, 1e-12, "first sample of a sheet is 0");
+
+        // an empty sheet gives an empty array
+        check(new MusicSheet().getArray().length == 0, "empty sheet");
+    }
 }
+
+class StdAudioConstants { static final double RATE = 44100; }

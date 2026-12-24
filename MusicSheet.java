@@ -29,19 +29,30 @@ class MusicSheet{
   }
 
   void play() {
-
-	  for (Note n : sheet) {
-		  n.play();
+	  // play the continuous signal (not note by note: restarting the phase of each note is what made the pops)
+	  for (double a : getArray()) {
+		  StdAudio.play(a);
 	  }
   }
 
+  /**
+   * The whole sheet as samples. The sine's phase carries over from one note to the next, so the
+   * waveform has no jump at note boundaries (ticket #3: the "popping" came from every note
+   * restarting at phase 0 in the middle of the previous cycle). Each note has exactly
+   * round(SAMPLE_RATE * duration) samples.
+   */
   double[] getArray(){
       ArrayList<Double> tones = new ArrayList<>();
+      double phase = 0;
 
       for(Note n : sheet){
-          for(double d : n.getTone()){
-              tones.add(d);
+          int samples = (int) Math.round(StdAudio.SAMPLE_RATE * n.getDuration());
+          double step = 2 * Math.PI * n.getFrequency() / StdAudio.SAMPLE_RATE;
+          for(int i = 0; i < samples; i++){
+              tones.add(Math.sin(phase));
+              phase += step;
           }
+          phase %= 2 * Math.PI;
       }
 
       return tones.stream().mapToDouble(d -> d).toArray();
