@@ -11,3 +11,6 @@ Dec 2026 legacy pass (Claude Sonnet), stacked PRs in this order:
 
 ## Not verified
 Listening tests. The pop fix and waveform differences are checked by numbers (sample jumps, harmonic content), not by ear.
+
+## #3 popping (stacked PR)
+Cause (by reading + a numeric test, NOT by ear): each note restarted its sine at phase 0, so the waveform jumped at every boundary whenever the previous note ended mid-cycle (biggest jump measured 1.0 vs 0.14 legal). Fix: `MusicSheet.getArray()` carries the phase across notes. The old `graph_samples/*.wav` were not regenerated (binary files; Rahul to decide).
