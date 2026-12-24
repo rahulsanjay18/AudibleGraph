@@ -2,9 +2,56 @@ import java.util.ArrayList;
 
 public class NoteGenerator {
 
-    static double[] bernoulliNumbers = {1, .5, 1.0/6.0, 0, -1.0/30.0, 0, 1.0/42, 5.0/66};
+    static double[] bernoulliNumbers = {1, .5, 1.0/6.0, 0, -1.0/30.0, 0, 1.0/42, 0};  // B7 is 0 (this entry used to be 5/66, which is B10: p = 7 was slightly wrong)
 
 
+    /**
+     * Value of the polynomial c[0] + c[1] t + c[2] t^2 + ... at t (Horner's rule). Any degree.
+     * Ticket #2: generalised polynomials.
+     */
+    static double polynomial(double[] c, double t){
+        if(c == null || c.length == 0){
+            throw new IllegalArgumentException("a polynomial needs at least one coefficient");
+        }
+        double v = 0;
+        for(int i = c.length - 1; i >= 0; i--){
+            v = v * t + c[i];
+        }
+        return v;
+    }
+
+    /** Parses "c0,c1,c2" (lowest degree first) into coefficients. */
+    static double[] parseCoefficients(String text){
+        String[] parts = text.split(",");
+        double[] c = new double[parts.length];
+        for(int i = 0; i < parts.length; i++){
+            try{
+                c[i] = Double.parseDouble(parts[i].trim());
+            }catch(NumberFormatException e){
+                throw new IllegalArgumentException("not a number: '" + parts[i].trim() + "'");
+            }
+        }
+        return c;
+    }
+
+    /**
+     * Note frequencies for t = 0, 1, 2, ... of the polynomial `c`, stopping after `maxNotes` or
+     * when the value leaves the audible window [lo, hi] Hz.
+     */
+    static double[] frequencies(double[] c, int maxNotes, double lo, double hi){
+        java.util.ArrayList<Double> out = new java.util.ArrayList<>();
+        for(int t = 0; t < maxNotes; t++){
+            double f = polynomial(c, t);
+            if(Double.isNaN(f) || f < lo || f > hi){
+                break;
+            }
+            out.add(f);
+        }
+        return out.stream().mapToDouble(d -> d).toArray();
+    }
+
+    // Legacy: equals n^p for 1 <= p <= 7 (checked in Tests) and 0 for p = 0; breaks above p = 7 (table size, int overflow).
+    // New code should use polynomial(), which has no degree limit.
     static double getPolynomialNote(int p, int n){
         int sumOfExp = getSumOfExp(p, n);
 

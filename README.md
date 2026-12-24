@@ -33,6 +33,13 @@ It seems to be clear that there is a discernable difference between constant, li
 Some issues:
 
 - There is a weird popping sound occurring between what I believe is each note.
-- no support for polynomials of degrees higher than 2
+- no support for polynomials of degrees higher than 2 (addressed: any degree via `java Main "c0,c1,c2,..."`, see Status below)
 
 These will be addressed (especially the second one).
+
+## Status / how to run / what is unverified
+- Build and test (local gate, no GitHub Actions): `scripts/check.sh` or `make check` (needs a JDK; tests never touch the sound card).
+- Make a sample from any polynomial (coefficients lowest degree first, frequency in Hz): `java -cp out Main "440,2,1" out.wav`. No arguments reproduces the old t^3 demo.
+- Verified: Java 21 builds it; the arithmetic is tested (114 checks); one generated .wav was inspected (mono, 44100 Hz, expected length).
+- NOT verified: how anything sounds (nobody listened in this pass), and playback via `StdAudio` on a real sound card.
+- See `docs/STATUS.md` for the ticket-by-ticket state.
