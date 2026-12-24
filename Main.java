@@ -7,6 +7,21 @@ public class Main{
 		final double UPPER_BOUND = Note.DEFAULT_FREQ * Note.DEFAULT_FREQ;
 		final int EXPONENT = 3;
 
+		// usage: java Main [coefficients [output.wav]]
+		//   coefficients: "c0,c1,c2,..." lowest degree first, the frequency in Hz at time step t (any degree).
+		//   e.g. "440,2,1" is f = 440 + 2t + t^2. Without arguments the old t^3 demo is generated.
+		if(args.length >= 1){
+			double[] c = NoteGenerator.parseCoefficients(args[0]);
+			String out = args.length >= 2 ? args[1] : "graph_samples/custom.wav";
+			MusicSheet custom = new MusicSheet();
+			for(double hz : NoteGenerator.frequencies(c, 100, 20, 20000)){
+				custom.addNote(hz, Note.DEFAULT_DURATION);
+			}
+			StdFileIO.save(out, custom.getArray());
+			System.out.println("wrote " + out);
+			return;
+		}
+
 		MusicSheet sheet = new MusicSheet();
 		double f = 0;
 		for(int i = 0; i < 100  && f <= UPPER_BOUND; i++){
