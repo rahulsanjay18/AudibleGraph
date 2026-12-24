@@ -38,7 +38,7 @@ Some issues:
 These will be addressed (especially the second one).
 
 ## Status / how to run / what is unverified
-- Build and test: `make check` (needs a JDK; tests never touch the sound card).
+- Build and test (local gate, no GitHub Actions): `scripts/check.sh` or `make check` (needs a JDK; tests never touch the sound card).
 - Make a sample from any polynomial (coefficients lowest degree first, frequency in Hz): `java -cp out Main "440,2,1" out.wav`. No arguments reproduces the old t^3 demo.
 - Verified: Java 21 builds it; the arithmetic is tested (114 checks); one generated .wav was inspected (mono, 44100 Hz, expected length).
 - NOT verified: how anything sounds (nobody listened in this pass), and playback via `StdAudio` on a real sound card.
