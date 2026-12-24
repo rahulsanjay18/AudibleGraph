@@ -32,6 +32,7 @@ public class Tests {
     public static void main(String[] args) {
         polynomialTests();
         poppingTests();
+        waveformTests();
         System.out.println(checks + " checks, " + failures + " failed");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -103,6 +104,74 @@ public class Tests {
 
         // an empty sheet gives an empty array
         check(new MusicSheet().getArray().length == 0, "empty sheet");
+    }
+
+    // ---- ticket #4: non-sinusoidal tone generators ----
+    // Amplitude of harmonic k of a signal that is exactly one period long (DFT bin k).
+    static double harmonic(double[] period, int k) {
+        double re = 0, im = 0;
+        int n = period.length;
+        for (int i = 0; i < n; i++) {
+            re += period[i] * Math.cos(2 * Math.PI * k * i / n);
+            im += period[i] * Math.sin(2 * Math.PI * k * i / n);
+        }
+        return 2 * Math.hypot(re, im) / n;
+    }
+
+    static double[] onePeriod(Waveform w) {
+        int n = 100;   // 441 Hz at 44100 Hz sampling is exactly 100 samples
+        double[] p = new double[n];
+        for (int i = 0; i < n; i++) p[i] = w.sample(2 * Math.PI * (i + 0.5) / n);
+        return p;
+    }
+
+    static void waveformTests() {
+        for (Waveform w : Waveform.values()) {
+            double peak = 0;
+            for (int i = 0; i < 1000; i++) peak = Math.max(peak, Math.abs(w.sample(i * 0.0137 - 3)));
+            check(peak <= 1.0 + 1e-12 && peak > 0.99, w + " peaks at 1");
+            near(w.sample(0.7), w.sample(0.7 + 2 * Math.PI), 1e-9, w + " is periodic");
+        }
+        // theory: sine has only the fundamental
+        double[] sine = onePeriod(Waveform.SINE);
+        near(harmonic(sine, 1), 1.0, 1e-9, "sine fundamental");
+        near(harmonic(sine, 2), 0.0, 1e-9, "sine 2nd harmonic");
+        near(harmonic(sine, 3), 0.0, 1e-9, "sine 3rd harmonic");
+        // square: odd harmonics 4/(pi k), no even ones
+        double[] sq = onePeriod(Waveform.SQUARE);
+        near(harmonic(sq, 1), 4 / Math.PI, 0.02, "square h1");
+        near(harmonic(sq, 3), 4 / (3 * Math.PI), 0.02, "square h3");
+        near(harmonic(sq, 2), 0.0, 1e-9, "square h2");
+        // triangle: odd harmonics 8/(pi^2 k^2)
+        double[] tri = onePeriod(Waveform.TRIANGLE);
+        near(harmonic(tri, 1), 8 / (Math.PI * Math.PI), 0.01, "triangle h1");
+        near(harmonic(tri, 3), 8 / (9 * Math.PI * Math.PI), 0.01, "triangle h3");
+        near(harmonic(tri, 2), 0.0, 1e-9, "triangle h2");
+        // sawtooth: all harmonics 2/(pi k)
+        double[] saw = onePeriod(Waveform.SAWTOOTH);
+        near(harmonic(saw, 1), 2 / Math.PI, 0.02, "saw h1");
+        near(harmonic(saw, 2), 1 / Math.PI, 0.02, "saw h2");
+        // parse
+        check(Waveform.parse(" Square ") == Waveform.SQUARE, "parse");
+        throwsIllegalArgument(() -> Waveform.parse("noise"), "unknown waveform");
+
+        // a sheet in each waveform stays continuous in phase and bounded
+        for (Waveform w : Waveform.values()) {
+            MusicSheet s = new MusicSheet();
+            s.setWaveform(w);
+            s.addNote(440, 0.05);
+            s.addNote(660, 0.05);
+            double peak = 0;
+            for (double v : s.getArray()) peak = Math.max(peak, Math.abs(v));
+            check(peak <= 1.0 + 1e-12, w + " sheet bounded");
+        }
+        // default stays sine (old behaviour)
+        MusicSheet d = new MusicSheet();
+        d.addNote(440, 0.01);
+        MusicSheet e = new MusicSheet();
+        e.setWaveform(Waveform.SINE);
+        e.addNote(440, 0.01);
+        check(java.util.Arrays.equals(d.getArray(), e.getArray()), "default waveform is sine");
     }
 }
 

@@ -2,6 +2,7 @@ import java.util.ArrayList;
 
 class MusicSheet{
   private ArrayList<Note> sheet;
+  private Waveform waveform = Waveform.SINE;
 
   MusicSheet(){
       sheet = new ArrayList<>();
@@ -18,6 +19,11 @@ class MusicSheet{
 		  sheet.add(new Note(freq[i], durations[i]));
 	  }
 
+  }
+
+  /** Tone shape used by getArray()/play(); default SINE (ticket #4). */
+  void setWaveform(Waveform w){
+      this.waveform = w;
   }
 
   void addNote(double freq, double duration){
@@ -49,7 +55,7 @@ class MusicSheet{
           int samples = (int) Math.round(StdAudio.SAMPLE_RATE * n.getDuration());
           double step = 2 * Math.PI * n.getFrequency() / StdAudio.SAMPLE_RATE;
           for(int i = 0; i < samples; i++){
-              tones.add(Math.sin(phase));
+              tones.add(waveform.sample(phase));
               phase += step;
           }
           phase %= 2 * Math.PI;

@@ -14,3 +14,6 @@ Listening tests. The pop fix and waveform differences are checked by numbers (sa
 
 ## #3 popping (stacked PR)
 Cause (by reading + a numeric test, NOT by ear): each note restarted its sine at phase 0, so the waveform jumped at every boundary whenever the previous note ended mid-cycle (biggest jump measured 1.0 vs 0.14 legal). Fix: `MusicSheet.getArray()` carries the phase across notes. The old `graph_samples/*.wav` were not regenerated (binary files; Rahul to decide).
+
+## #4 non-sinusoidal (stacked PR)
+`Waveform` + `MusicSheet.setWaveform`; the written report is `docs/non-sinusoidal.md` (measured harmonics, loudness, aliasing caveat). Nothing here was judged by ear.
